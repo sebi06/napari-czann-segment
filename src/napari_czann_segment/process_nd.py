@@ -9,11 +9,12 @@
 #
 #################################################################
 
-import dask.array as da
-from skimage.measure import label
-import numpy as np
 import itertools
 from typing import Union
+
+import dask.array as da
+import numpy as np
+from skimage.measure import label
 
 
 def label_nd(
