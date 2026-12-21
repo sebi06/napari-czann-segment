@@ -146,7 +146,8 @@ def is_gpu_available() -> bool:
         logger.info(
             "GPU check: CUDAExecutionProvider is NOT available. "
             "Only CPU inference will be used. "
-            "To enable GPU, install onnxruntime-gpu: pip install napari-czann-segment[gpu]"
+            "To enable GPU, install napari-czann-segment[gpu] for CUDA 12.8+ "
+            "or napari-czann-segment[gpu-legacy] for older NVIDIA GPUs."
         )
         return False
 

@@ -15,6 +15,8 @@ This [napari] plugin was generated with [Cookiecutter] using [@napari]'s [cookie
 
 ## Installation
 
+**Version 0.1.3** introduces Python 3.14 support and separates modern and legacy NVIDIA GPU installation options. Users who depend on the CUDA 12.4/cuDNN 9.1 stack should select `[gpu-legacy]` in a fresh Python 3.11–3.13 environment. See the [0.1.3 release notes](_release_notes/v0.1.3.md) for all changes.
+
 Before installing, please setup a conda environment. If you have never worked with conda environments, go through [this tutorial](https://biapol.github.io/blog/johannes_mueller/anaconda_getting_started/) first.
 
 You can then install `napari-czann-segment` via [pip]. **You must choose either CPU or GPU support**:
@@ -23,13 +25,30 @@ You can then install `napari-czann-segment` via [pip]. **You must choose either 
 
     pip install napari-czann-segment[cpu]
 
-**For GPU inference** (Windows/Linux with NVIDIA GPU only):
+**For GPU inference with CUDA 12.8 or newer in the CUDA 12 family** (Windows/Linux):
 
     pip install napari-czann-segment[gpu]
+
+**For older NVIDIA GPUs with CUDA 12.4** (Python 3.11–3.13):
+
+    pip install napari-czann-segment[gpu-legacy]
 
 See [CPU vs. GPU Inference](#cpu-vs-gpu-inference) for detailed GPU setup instructions.
 
 ## Compatibility
+
+### Python 3.14
+
+The CPU and modern GPU profiles support Python 3.11–3.14 on Windows and Linux. Python 3.14 CPU inference on macOS requires Apple Silicon and macOS 14 or later, because ONNX Runtime does not publish Python 3.14 wheels for Intel Macs. For a fresh Python 3.14 environment, install a Qt backend such as PyQt6 along with the plugin:
+
+    pip install "napari-czann-segment[cpu]" PyQt6
+
+    # Or, for CUDA 12.8 GPU inference:
+    pip install "napari-czann-segment[gpu]" PyQt6
+
+The published `cztile` 2.0.0 package currently requires Python <3.14. CZTILE remains the default tiling method wherever `cztile` is installed (including manually configured Python 3.14 environments). On Python 3.14 without `cztile`, the plugin defaults to RYOMEN, which supports both grayscale and color images. Its tiling strategy may produce different results at tile boundaries than CZTILE. When a Python 3.14-compatible cztile release is available, install it with `pip install "napari-czann-segment[cztile]"` to re-enable ZEN-compatible CZTILE tiling.
+
+The `gpu-legacy` extra requires Python 3.11–3.13 because it uses ONNX Runtime 1.19–1.20.
 
 ### napari-czitools 0.12.1+
 
@@ -49,7 +68,7 @@ The plugin allows you to:
 
 - Use a *.czann file containing the Deep Neural Network (ONNX) for semantic segmentation and metadata
 - Segmentation will be applied per 2D plane for all dimensions
-- Processing larger multidimensional images it uses the [cztile] package to chunk the individual 2d arrays using a specific overlap.
+- Larger multidimensional images are processed plane by plane using overlapping tiles. [cztile] is preferred when installed; RYOMEN and TILER are alternative tiling methods.
 - multidimensional images will be processed plane-by-plane
 
 ## What does the plugin NOT do
@@ -138,7 +157,7 @@ When the plugin starts, it checks GPU availability and logs the result. If no GP
 
 ### macOS
 
-On macOS (both Intel and Apple Silicon), the plugin works with **CPU inference only**. NVIDIA CUDA is not available on macOS, so the `[gpu]` extra should **not** be installed — `onnxruntime-gpu` does not publish macOS wheels and installation will fail. Simply use:
+On macOS (both Intel and Apple Silicon), use the `[cpu]` extra. The GPU extras require Windows or Linux with NVIDIA CUDA support:
 
     pip install napari-czann-segment[cpu]
 
@@ -146,49 +165,37 @@ The GPU checkbox will be automatically disabled on macOS.
 
 ### GPU (optional - Windows/Linux with NVIDIA GPU)
 
-GPU acceleration uses [ONNX-GPU] and requires an **NVIDIA GPU** with the correct CUDA runtime libraries. For the ONNX Runtime versions targeted by this project, the `[gpu]` extra installs pinned pip `nvidia-*-cu12` runtime packages, using a CUDA 12.4 + cuDNN 9.1 stack that still works on older NVIDIA GPUs such as GTX 10xx / Pascal.
+GPU acceleration uses [ONNX-GPU] and requires an NVIDIA GPU and compatible driver. Choose one installation extra per environment:
 
-**Why the conda environment file is recommended:**
+| Extra | CUDA runtime | cuDNN | ONNX Runtime |
+| --- | --- | --- | --- |
+| `cpu` | None | None | CPU, >=1.19 |
+| `gpu` | 12.8 to <13 | 9.x | >=1.21,<1.27 |
+| `gpu-legacy` | 12.4 | 9.1 | >=1.19,<1.21 |
 
-The conda environment file ([napari-env.yml](napari-env.yml)) already has the **correct versions of CUDA and cuDNN** tested and working with `onnxruntime-gpu`. You don't need to guess which versions to install:
+The modern `gpu` extra has compatible version ranges for the NVIDIA runtime packages, allowing a CUDA 12.8 PyTorch installation to share its libraries with ONNX Runtime. The plugin calls `onnxruntime.preload_dlls()` when available. Starting with ONNX Runtime 1.27, the default PyPI GPU wheel uses CUDA 13, so the CUDA 12 profile retains its upper bound. See the [ONNX Runtime compatibility matrix](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
 
-    conda env create --file napari-env.yml
+For a modern GPU, create a fresh environment using [napari-env.yml](napari-env.yml), or install:
 
-Then verify GPU support:
+    pip install napari-czann-segment[gpu]
+
+For older GPUs (for example GTX 10xx / Pascal), use a separate Python 3.11–3.13 environment and the legacy profile. Its pinned CUDA 12.4 and cuDNN 9.1 versions avoid newer runtime wheels that may lack kernels for older hardware. ONNX Runtime 1.19 and 1.20 do not publish Python 3.14 wheels.
+
+    pip install napari-czann-segment[gpu-legacy]
+
+On Linux, ONNX Runtime versions before 1.21 lack `preload_dlls()`. With the legacy extra, make the pip-installed NVIDIA library directories visible to the dynamic linker before launching napari:
+
+```bash
+cuda_libs=$(python -c 'from pathlib import Path; import site; print(":".join(str(p) for d in site.getsitepackages() for p in (Path(d) / "nvidia").glob("*/lib") if p.is_dir()))')
+export LD_LIBRARY_PATH="$cuda_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+napari
+```
+
+On Windows, the plugin discovers the NVIDIA DLL directories. Use `nvidia-smi` to check the driver, and verify ONNX Runtime's provider discovery:
 
     python -c "import onnxruntime; print(onnxruntime.get_available_providers())"
 
-You should see `CUDAExecutionProvider` in the list.
-
-**If you must install manually:**
-
-Different versions of `onnxruntime-gpu` require different CUDA/cuDNN versions. Check the [ONNX Runtime CUDA Provider documentation](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements) for your version's requirements.
-
-For example, for `onnxruntime-gpu >= 1.21`, you need CUDA 12.x and cuDNN 9.x. The `[gpu]` extra pins tested runtime wheels:
-
-1. **If you previously installed with `[cpu]`, uninstall onnxruntime first**:
-
-       pip uninstall onnxruntime -y
-
-2. **Install the GPU extra**:
-
-       pip install napari-czann-segment[gpu]
-
-3. **Verify GPU support**:
-
-       python -c "import onnxruntime; print(onnxruntime.get_available_providers())"
-
-   You should see `CUDAExecutionProvider` in the list. If you only see `CPUExecutionProvider`, the CUDA libraries are missing or incompatible — check the [requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements) and reinstall.
-
-4. **(Alternative) Use conda packages** if you prefer not to use pip-provided CUDA runtime wheels:
-
-       conda install nvidia::cuda-runtime nvidia::cudnn
-
-5. **Use the repo environment file** for a tested setup. See the example [conda environment YAML](napari-env.yml):
-
-       conda env create --file napari-env.yml
-
-**Note:** If you have PyTorch with CUDA installed, onnxruntime-gpu (>= 1.21) can automatically reuse PyTorch's CUDA/cuDNN DLLs via its `preload_dlls()` mechanism. The plugin calls this automatically at startup.
+The list should include `CUDAExecutionProvider`. Actual GPU execution is checked by the CUDA preflight when a model is used. When switching between CPU, modern GPU and legacy GPU profiles, use a fresh environment to avoid conflicting ONNX Runtime packages or leftover CUDA libraries.
 
 ### CUDA preflight check
 
@@ -209,9 +216,9 @@ The default is **180 seconds**.
 - **Only seeing `CPUExecutionProvider` after installing `[gpu]`**: You likely have both `onnxruntime` and `onnxruntime-gpu` installed (they conflict). **Solution**: Run `pip uninstall onnxruntime -y` to remove the CPU version, keeping only the GPU version.
 - **Switching from `[cpu]` to `[gpu]`**: First uninstall the CPU version: `pip uninstall onnxruntime -y`, then install with `pip install napari-czann-segment[gpu]`.
 - **`libcudnn.so.9`, `cublasLt64_12.dll`, or `cufft64_11.dll` not found**: CUDA runtime libraries are missing. The easiest fix is ensuring you installed with `[gpu]` extra, which includes them. Alternatively, install via conda: `conda install nvidia::cuda-runtime nvidia::cudnn`.
-- **`CUDNN_FE failure 11` with `no kernel image is available for execution on the device`**: The installed pip `nvidia-*-cu12` wheels are probably too new for your GPU generation. Reinstall the local package with the pinned `[gpu]` extra:
+- **`CUDNN_FE failure 11` with `no kernel image is available for execution on the device`**: The installed runtime may lack kernels for your GPU generation. Create a separate Python 3.11–3.13 environment with the legacy GPU extra:
 
-       pip install --force-reinstall -e .[gpu]
+       pip install napari-czann-segment[gpu-legacy]
 
 - **`Failed to allocate memory for requested buffer` during a Conv node**: The GPU ran out of memory during inference. Lower the batch size in the plugin UI; the plugin also retries GPU inference with smaller batches and falls back to CPU if one tile still cannot fit.
 - **Plugin shows "GPU support is not available"**: Check the napari log output for detailed diagnostics. The plugin always falls back to CPU safely.

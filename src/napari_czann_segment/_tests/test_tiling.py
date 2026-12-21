@@ -1,8 +1,11 @@
+import pytest
+
+pytest.importorskip("cztile")
+
 from bioio import BioImage
 from cztile.fixed_total_area_strategy_2d import AlmostEqualBorderFixedTotalAreaStrategy2D
 from cztile.tiling_strategy import Region2D, TileInput
 import numpy as np
-import pytest
 from napari_czann_segment.dock_widget import setup_log
 from napari_czann_segment import get_testdata
 

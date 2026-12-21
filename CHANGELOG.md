@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-21
+
+### Added
+
+- Python 3.14 support for CPU and modern GPU installations, including CI coverage.
+- A separate `gpu-legacy` extra for CUDA 12.4/cuDNN 9.1 on Python 3.11–3.13.
+- An optional `cztile` extra for installing CZTILE when a compatible release is available.
+
+### Changed
+
+- The `gpu` extra now targets CUDA 12.8+ (below CUDA 13) and cuDNN 9 with flexible runtime requirements for compatibility with CUDA-enabled PyTorch.
+- CZTILE stays the preferred tiling backend when installed. Python 3.14 environments without `cztile` use RYOMEN, with support for multichannel input and small images.
+
+### Fixed
+
+- Declared `xarray` as a runtime dependency so fresh installations can import the prediction module.
+- Updated GPU installation guidance and the example environment to describe the modern and legacy CUDA profiles.
+
 ## [0.1.2] - 2026-09-08
 
 ### Fixed

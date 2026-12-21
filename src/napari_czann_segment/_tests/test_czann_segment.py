@@ -105,7 +105,7 @@ def test_extract_model(czann: str, guid: str) -> None:
             "PGC_20X_nucleus_detector.czann",
             "PGC_20X.ome.tiff",
             False,
-            TileMethod.CZTILE,
+            predict.DEFAULT_TILE_METHOD,
             SupportedWindow.none,
         ),
         (
@@ -199,7 +199,7 @@ def test_ndarray_prediction_seg(
             "LowSNR_s001.png",
             (1, 1, 1, 1024, 1024),
             False,
-            TileMethod.CZTILE,
+            predict.DEFAULT_TILE_METHOD,
             SupportedWindow.none,
         ),
         (
@@ -207,7 +207,7 @@ def test_ndarray_prediction_seg(
             "tobacco_leaf_WT_small.ome.tiff",
             (1, 1, 2, 1600, 1600),  # Updated to include extra dimension
             False,
-            TileMethod.CZTILE,
+            predict.DEFAULT_TILE_METHOD,
             SupportedWindow.none,
         ),
         (

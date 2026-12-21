@@ -39,7 +39,11 @@ from qtpy.QtWidgets import (
 
 from napari_czann_segment.czseg_parser import extract_czseg_model
 from napari_czann_segment.onnx_inference import is_gpu_available
-from napari_czann_segment.predict import predict_ndarray
+from napari_czann_segment.predict import (
+    AVAILABLE_TILE_METHODS,
+    DEFAULT_TILE_METHOD,
+    predict_ndarray,
+)
 from napari_czann_segment.process_nd import label_nd
 from napari_czann_segment.utils import (
     SupportedWindow,
@@ -176,7 +180,7 @@ class segment_with_czann(QWidget):
         self.use_gpu: bool = True
         self.batch_size: int = 8
         self.random_object_colors: bool = True
-        self.tiling_method = TileMethod.CZTILE
+        self.tiling_method = DEFAULT_TILE_METHOD
         self.merge_method = SupportedWindow.none
 
         # BGR/color-handling state resolved from the model metadata
@@ -243,7 +247,7 @@ class segment_with_czann(QWidget):
 
         # add tiling options
         self.tiling_method_label = QLabel("Tiling Method")
-        self.tiling_method_edit = ComboBox(value=TileMethod.CZTILE, choices=TileMethod)
+        self.tiling_method_edit = ComboBox(value=self.tiling_method, choices=AVAILABLE_TILE_METHODS)
         self.tiling_method_edit.enabled = False
         self.layout().addWidget(self.tiling_method_label)
         self.layout().addWidget(self.tiling_method_edit.native)
@@ -309,8 +313,8 @@ class segment_with_czann(QWidget):
             self.logger.warning(
                 "GPU support is not available in the current environment. "
                 "Using CPU for inference. "
-                "To enable GPU, install the GPU extra: pip install napari-czann-segment[gpu] "
-                "and ensure CUDA toolkit + cuDNN are installed (e.g. via conda)."
+                "To enable GPU, install napari-czann-segment[gpu] for CUDA 12.8+ "
+                "or napari-czann-segment[gpu-legacy] for older NVIDIA GPUs."
             )
 
         # make a combo box for selecting the image layers

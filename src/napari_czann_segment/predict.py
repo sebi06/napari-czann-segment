@@ -21,10 +21,6 @@ import numpy as np
 import xarray as xr
 from czmodel import ModelMetadata, ModelType
 from czmodel.core.util._extract_model import extract_czann_model
-from cztile.fixed_total_area_strategy_2d import (
-    AlmostEqualBorderFixedTotalAreaStrategy2D,
-)
-from cztile.tiling_strategy import Region2D, TileInput
 from ryomen import Slicer
 from tiler import Merger, Tiler
 from tqdm import tqdm
@@ -35,6 +31,25 @@ from .onnx_inference import OnnxInferencer
 from .utils import SupportedWindow, TileMethod, setup_log
 
 logger = setup_log("Napari-CZANN-predict")
+
+# cztile 2.0.0 does not publish Python 3.14-compatible metadata. Keep it as
+# the preferred backend whenever it is installed, including on Python 3.14.
+try:
+    from cztile.fixed_total_area_strategy_2d import (
+        AlmostEqualBorderFixedTotalAreaStrategy2D,
+    )
+    from cztile.tiling_strategy import Region2D, TileInput
+except ModuleNotFoundError as exc:
+    if exc.name != "cztile":
+        raise
+    CZTILE_AVAILABLE = False
+else:
+    CZTILE_AVAILABLE = True
+
+AVAILABLE_TILE_METHODS = tuple(
+    method for method in TileMethod if CZTILE_AVAILABLE or method is not TileMethod.CZTILE
+)
+DEFAULT_TILE_METHOD = TileMethod.CZTILE if CZTILE_AVAILABLE else TileMethod.RYOMEN
 
 
 def _resolve_do_rescale(value: Optional[bool]) -> bool:
@@ -48,7 +63,7 @@ def predict_ndarray(
     border: Union[str, int] = "auto",
     use_gpu: bool = False,
     do_rescale: Optional[bool] = None,
-    tiling_method: TileMethod = TileMethod.CZTILE,
+    tiling_method: TileMethod = DEFAULT_TILE_METHOD,
     merge_window: SupportedWindow = SupportedWindow.none,
     batch_size: int = 8,
     convert_rgb_to_bgr: Optional[bool] = None,
@@ -62,7 +77,7 @@ def predict_ndarray(
         use_gpu (bool, optional): use GPU for the prediction. Defaults to False
         do_rescale (bool, optional): rescale the intensities [0-1]. If None,
             use the model metadata. Defaults to None.
-        tiling_method (TileMethod, optional): specify the desired tiling method. Defaults to TileMethod.CZITILE
+        tiling_method (TileMethod, optional): desired tiling method. Defaults to CZTILE when installed, otherwise RYOMEN.
         merge_window (SupportedWindow, optional): Specifies which window function to use for Tiler only. Defaults to SupportedWindow.boxcar
         batch_size (int, optional): batch size for inference (higher values improve GPU utilization). Defaults to 8.
         convert_rgb_to_bgr (Optional[bool], optional): convert RGB image to BGR format (for models expecting BGR).
@@ -193,7 +208,7 @@ def predict_tiles2d(
     min_border_width: int = 8,
     do_rescale: bool = True,
     use_gpu: bool = False,
-    tiling_method: TileMethod = TileMethod.CZTILE,
+    tiling_method: TileMethod = DEFAULT_TILE_METHOD,
     merge_window: SupportedWindow = SupportedWindow.none,
     convert_rgb_to_bgr: bool = False,
 ) -> Union[np.ndarray, da.Array]:
@@ -208,7 +223,7 @@ def predict_tiles2d(
         min_border_width (int, optional): minimum border width for tiling. Defaults to 8.
         do_rescale (bool, optional): rescale the intensities [0-1]. Defaults to True.
         use_gpu (bool, optional): use GPU for the prediction. Defaults to False.
-        tiling_method (TileMethod, optional): specify the desired tiling method. Defaults to TileMethod.CZITILE.
+        tiling_method (TileMethod, optional): desired tiling method. Defaults to CZTILE when installed, otherwise RYOMEN.
         merge_window (SupportedWindow, optional): Specifies which window function to use for Tiler only. Defaults to SupportedWindow.boxcar.
         convert_rgb_to_bgr (bool, optional): convert RGB image to BGR format (for models expecting BGR). Defaults to False.
 
@@ -288,6 +303,11 @@ def predict_tiles2d(
         logger.warning("[predict_tiles2d] Confirmed: 3-channel image detected, conversion WILL be applied if enabled")
 
     if tiling_method is TileMethod.CZTILE:
+        if not CZTILE_AVAILABLE:
+            raise RuntimeError(
+                "CZTILE tiling requires the cztile package. Install it when a compatible "
+                "release is available, or select RYOMEN or TILER."
+            )
 
         # ------------------------------------------------------------------
         # CZTILE tiling (default, mirrors how ZEN / SegmentationService tile).
@@ -411,7 +431,7 @@ def predict_tiles2d(
         #
         # NOTE: this path currently supports single-channel (grayscale) input only.
         # For multi-channel (e.g. BGR) images ``tiler`` raises a shape error, so
-        # color models must use the CZTILE method.
+        # color models can use CZTILE or RYOMEN.
         # ------------------------------------------------------------------
         if merge_window is SupportedWindow.overlaptile:
             merge_window_name = "overlap-tile"
@@ -472,15 +492,30 @@ def predict_tiles2d(
         # tile's center, exactly like the CZTILE border-crop above, so this method
         # is seam-free by construction (no blending needed).
         #
-        # NOTE: like TILER, this path currently supports single-channel input only;
-        # for multi-channel images the Slicer treats the channel axis as spatial
-        # and fails. Use CZTILE for color models.
+        # Ryomen crops the trailing spatial axes, so move color channels to
+        # the front while slicing and restore YXC before model inference.
         # ------------------------------------------------------------------
+        crop_height, crop_width = (int(size) for size in model_md.input_shape[:2])
+        pad_height = max(0, crop_height - height)
+        pad_width = max(0, crop_width - width)
+        slicer_image = img2d
+        if pad_height or pad_width:
+            # Ryomen shrinks its crop to the image size. Pad small images to
+            # the fixed ONNX input shape, then trim the resulting output.
+            padding = ((0, pad_height), (0, pad_width))
+            if channels is not None:
+                padding += ((0, 0),)
+            pad = da.pad if isinstance(slicer_image, da.Array) else np.pad
+            slicer_image = pad(slicer_image, padding, mode="edge")
+            new_img2d = np.zeros((height + pad_height, width + pad_width), dtype=img2d.dtype)
+        if channels is not None:
+            slicer_image = slicer_image.transpose(2, 0, 1)
         slices = Slicer(
-            cast(Any, img2d),
-            crop_size=(model_md.input_shape[0], model_md.input_shape[1]),
+            cast(Any, slicer_image),
+            crop_size=(crop_height, crop_width),
             overlap=(min_border_width, min_border_width),
             pad=True,
+            output_transform=lambda tile: tile.transpose(1, 2, 0) if channels is not None else tile,
         )
         all_slices = list(slices)  # [(tile, source, destination), ...]
 
@@ -503,6 +538,9 @@ def predict_tiles2d(
                     for (_, src, dst), res in zip(batch, results):
                         new_img2d[cast(Any, dst)] = res[..., 0][cast(Any, src)]
                     pbar.update(len(batch))
+
+        if pad_height or pad_width:
+            new_img2d = new_img2d[:height, :width]
 
     return new_img2d
 
