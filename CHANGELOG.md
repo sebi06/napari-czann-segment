@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Declared `xarray` as a runtime dependency so fresh installations can import the prediction module.
+- Updated all CI environments to PyQt6 for compatibility with napari 0.10 and passed the headless Qt settings through tox.
 - Updated GPU installation guidance and the example environment to describe the modern and legacy CUDA profiles.
 
 ## [0.1.2] - 2026-09-08

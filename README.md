@@ -17,7 +17,7 @@ This [napari] plugin was generated with [Cookiecutter] using [@napari]'s [cookie
 
 **Version 0.1.3** introduces Python 3.14 support and separates modern and legacy NVIDIA GPU installation options. Users who depend on the CUDA 12.4/cuDNN 9.1 stack should select `[gpu-legacy]` in a fresh Python 3.11–3.13 environment. See the [0.1.3 release notes](_release_notes/v0.1.3.md) for all changes.
 
-Before installing, please setup a conda environment. If you have never worked with conda environments, go through [this tutorial](https://biapol.github.io/blog/johannes_mueller/anaconda_getting_started/) first.
+Before installing, please setup a conda environment. If you have never worked with conda environments, go through [this tutorial](https://biapol.github.io/blog/johannes_mueller/anaconda_getting_started/) first. Use a Qt6 backend such as PyQt6 or PySide6 with napari 0.10 or newer.
 
 You can then install `napari-czann-segment` via [pip]. **You must choose either CPU or GPU support**:
 

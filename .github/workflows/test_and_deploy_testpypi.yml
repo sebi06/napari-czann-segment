@@ -24,9 +24,10 @@ jobs:
         runs-on: ${{ matrix.platform }}
         timeout-minutes: 30
         strategy:
+            fail-fast: false
             matrix:
                 platform: [windows-latest, ubuntu-latest, macos-latest]
-                python-version: ["3.12", "3.14"]
+                python-version: ["3.11", "3.12", "3.13", "3.14"]
 
         steps:
             - uses: actions/checkout@v6
@@ -72,8 +73,11 @@ jobs:
                   python -m pip install setuptools tox tox-gh-actions pytest pytest-cov pytest-qt
 
             - name: Set Qt environment for headless testing
+              shell: bash
               run: |
                   echo "QT_QPA_PLATFORM=offscreen" >> $GITHUB_ENV
+                  echo "QT_API=pyqt6" >> $GITHUB_ENV
+                  echo "PYTEST_QT_API=pyqt6" >> $GITHUB_ENV
                   echo "DISPLAY=:99" >> $GITHUB_ENV
 
             # this runs the platform-specific tests declared in tox.ini
