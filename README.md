@@ -46,7 +46,7 @@ The CPU and modern GPU profiles support Python 3.11–3.14 on Windows and Linux.
     # Or, for CUDA 12.8 GPU inference:
     pip install "napari-czann-segment[gpu]" PyQt6
 
-The published `cztile` 2.0.0 package currently requires Python <3.14. CZTILE remains the default tiling method wherever `cztile` is installed (including manually configured Python 3.14 environments). On Python 3.14 without `cztile`, the plugin defaults to RYOMEN, which supports both grayscale and color images. Its tiling strategy may produce different results at tile boundaries than CZTILE. When a Python 3.14-compatible cztile release is available, install it with `pip install "napari-czann-segment[cztile]"` to re-enable ZEN-compatible CZTILE tiling.
+The current source installs [cztile] 3.x on Python 3.12 and newer, and 2.x on Python 3.11. CZTILE is the default tiling method whenever `cztile` is installed. On a Python 3.14 installation of the published 0.1.3 release, add the `[cztile]` extra to install it. RYOMEN remains available as a fallback and supports both grayscale and color images. Its tiling strategy may produce different results at tile boundaries.
 
 The `gpu-legacy` extra requires Python 3.11–3.13 because it uses ONNX Runtime 1.19–1.20.
 

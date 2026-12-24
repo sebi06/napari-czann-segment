@@ -32,8 +32,8 @@ from .utils import SupportedWindow, TileMethod, setup_log
 
 logger = setup_log("Napari-CZANN-predict")
 
-# cztile 2.0.0 does not publish Python 3.14-compatible metadata. Keep it as
-# the preferred backend whenever it is installed, including on Python 3.14.
+# Use CZTILE when installed and keep RYOMEN available for environments
+# that manage their dependencies separately.
 try:
     from cztile.fixed_total_area_strategy_2d import (
         AlmostEqualBorderFixedTotalAreaStrategy2D,

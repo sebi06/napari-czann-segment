@@ -26,8 +26,8 @@ channels:
     - defaults
 
 dependencies:
-    # Keep Python 3.12 for CZTILE and compatibility with the optional plugins
-    # below. For standalone Python 3.14 usage, see README.md.
+    # Keep Python 3.12 for compatibility with the optional plugins below.
+    # For standalone Python 3.14 usage, see README.md.
     - python=3.12
     - pip
     - wheel
