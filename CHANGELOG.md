@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Changed
 
-- Install cztile 3.x by default on Python 3.12 and newer, including Python 3.14. Python 3.11 continues to use cztile 2.x, and RYOMEN remains available as a fallback.
+- Support Python 3.12–3.14 in both the package metadata and CI. The `gpu-legacy` extra supports Python 3.12 and 3.13.
+- Install cztile 3.x by default across the supported Python versions. RYOMEN remains available as a fallback.
+- Move package metadata and dependencies to `pyproject.toml`.
+
+### Removed
+
+- Drop Python 3.11 support. Python 3.11 users can continue to install version 0.1.3.
 
 ## [0.1.3] - 2026-12-21
 

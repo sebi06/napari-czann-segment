@@ -72,7 +72,7 @@ for the majority of plugins. They will include instructions to pip install, and
 to install via napari itself.
 
 Most plugins can be installed out-of-the-box by just specifying the package requirements
-over in `setup.cfg`. However, if your plugin has any more complex dependencies, or
+in `pyproject.toml`. If your plugin has any more complex dependencies, or
 requires any additional preparation before (or after) installation, you should add
 this information here.
 

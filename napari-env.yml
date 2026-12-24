@@ -13,7 +13,7 @@
 #   and pip nvidia packages in the same environment.
 # - The [gpu] extra selects CUDA 12.8+ (below CUDA 13) and cuDNN 9.x.
 # - For older NVIDIA GPUs such as GTX 10xx / Pascal, use a separate
-#   Python 3.11–3.13 environment and replace [gpu] with [gpu-legacy].
+#   Python 3.12 or 3.13 environment and replace [gpu] with [gpu-legacy].
 #   See README.md for legacy Linux library search path setup.
 # - On Linux, avoid exporting /usr/local/cuda/lib64 ahead of this environment.
 #   If needed, launch with: LD_LIBRARY_PATH="$CONDA_PREFIX/lib" napari
