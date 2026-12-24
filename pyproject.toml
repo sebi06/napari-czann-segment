@@ -1,14 +1,110 @@
 [build-system]
-requires = [
-    "setuptools >= 45, < 81.0.0", 
-    "wheel", 
-    "setuptools_scm[toml] >= 6.2"
-]
+requires = ["setuptools>=77,<81", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
+[project]
+name = "napari-czann-segment"
+dynamic = ["version"]
+description = "Semantic Segmentation and Image processing using Deep Learning ONNX models packaged as *.czann files"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Sebastian Rhode", email = "sebrhode@gmail.com" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: napari",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: Unix",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+    "napari>=0.7.0",
+    "cztile>=3,<4",
+    "czmodel>=6",
+    "tiler",
+    "ryomen>=0.0.11",
+    "xarray",
+]
+
+[project.urls]
+Homepage = "https://github.com/sebi06/napari-czann-segment"
+"Bug Tracker" = "https://github.com/sebi06/napari-czann-segment/issues"
+Documentation = "https://github.com/sebi06/napari-czann-segment#readme"
+"Source Code" = "https://github.com/sebi06/napari-czann-segment"
+"User Support" = "https://github.com/sebi06/napari-czann-segment/issues"
+
+[project.entry-points."napari.manifest"]
+napari-czann-segment = "napari_czann_segment:napari.yaml"
+
+[project.optional-dependencies]
+# Retain the extra for existing installation commands.
+cztile = ["cztile>=3,<4"]
+cpu = ["onnxruntime>=1.19"]
+
+# CUDA 12.8+ and cuDNN 9 on Windows/Linux. Flexible runtime versions let
+# PyTorch share the libraries. ONNX Runtime 1.27+ defaults to CUDA 13 on PyPI.
+# https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements
+gpu = [
+    "onnxruntime-gpu[cuda,cudnn]>=1.21,<1.27",
+    "nvidia-cuda-runtime-cu12>=12.8,<13",
+    "nvidia-cuda-nvrtc-cu12>=12.8,<13",
+    "nvidia-cublas-cu12>=12.8,<13",
+    "nvidia-cudnn-cu12>=9,<10",
+    "nvidia-cufft-cu12>=11.3.3.41,<12",
+    "nvidia-curand-cu12>=10.3.9.55,<11",
+    "nvidia-nvjitlink-cu12>=12.8,<13",
+]
+
+# CUDA 12.4 and cuDNN 9.1 for older GPUs such as Pascal. ONNX Runtime
+# 1.19 and 1.20 publish wheels for Python 3.12 and 3.13 within our range.
+gpu-legacy = [
+    "onnxruntime-gpu>=1.19,<1.21",
+    "nvidia-cuda-runtime-cu12==12.4.127",
+    "nvidia-cuda-nvrtc-cu12==12.4.127",
+    "nvidia-cublas-cu12==12.4.5.8",
+    "nvidia-cudnn-cu12==9.1.0.70",
+    "nvidia-cufft-cu12==11.2.1.3",
+    "nvidia-curand-cu12==10.3.5.147",
+    "nvidia-nvjitlink-cu12==12.4.127",
+]
+testing = [
+    "tox",
+    "pytest",
+    "pytest-cov",
+    "pytest-qt",
+    "napari",
+    "pyqt6",
+    "bioio",
+    "bioio-ome-tiff",
+    "bioio-imageio",
+    "tiler",
+    "ryomen",
+    "onnxruntime>=1.19",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+exclude = ["_data*", "_scripts*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.ome.tiff", "*.czann", "*.tiff", "*.tif"]
 
 [tool.setuptools_scm]
-write_to = "src/napari_czann_segment/_version.py"
+version_file = "src/napari_czann_segment/_version.py"
 
 [tool.black]
 line-length = 79

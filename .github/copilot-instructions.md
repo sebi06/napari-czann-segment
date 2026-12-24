@@ -18,18 +18,18 @@ src/napari_czann_segment/   # main package
     napari.yaml              # napari manifest
     _data/                   # bundled .czann models and test images
     _tests/                  # pytest test suite
-setup.cfg                    # package metadata & dependencies
-pyproject.toml               # build system (setuptools + setuptools_scm)
+pyproject.toml               # package metadata, dependencies, and build system
 tox.ini                      # tox / GitHub Actions matrix
 ```
 
 ## Python & dependencies
 
-- **Python ≥ 3.11** (CI matrix: 3.11, 3.12, 3.13).
-- Base dependencies: `napari ≥ 0.7`, `cztile ≥ 2`, `czmodel ≥ 5`, `onnxruntime`, `tiler`, `ryomen`.
+- **Python 3.12–3.14** (all three versions run in CI).
+- Base dependencies include `napari ≥ 0.7`, `cztile 3.x`, `czmodel ≥ 6`, `tiler`, `ryomen`, and `xarray`.
+- CPU extra: `pip install napari-czann-segment[cpu]` installs `onnxruntime`.
 - GPU extra: `pip install napari-czann-segment[gpu]` → installs `onnxruntime-gpu[cuda,cudnn]`.
 - Testing extra: `pip install napari-czann-segment[testing]` → `pytest`, `pytest-cov`, `pytest-qt`, `bioio`, etc.
-- `numpy`, `magicgui`, `qtpy` are **transitive** via napari — do not add them to `install_requires`.
+- `numpy`, `magicgui`, and `qtpy` are transitive dependencies via napari.
 
 ## Code style
 
